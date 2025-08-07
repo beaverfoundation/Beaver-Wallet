@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐾 Beaver Wallet - Web Bluetooth Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #2E7D32 0%, #4CAF50 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2E7D32;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .status-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2E7D32;
+        }
+
+        .status-card h3 {
+            color: #2E7D32;
+            margin-bottom: 10px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online { background: #28a745; }
+        .status-offline { background: #dc3545; }
+        .status-connecting { background: #ffc107; }
+
+        .button {
+            background: #2E7D32;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 10px 5px;
+            transition: all 0.3s ease;
+        }
+
+        .button:hover {
+            background: #1b5e20;
+            transform: translateY(-2px);
+        }
+
+        .button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .button.secondary {
+            background: transparent;
+            color: #2E7D32;
+            border: 2px solid #2E7D32;
+        }
+
+        .button.secondary:hover {
+            background: #2E7D32;
+            color: white;
+        }
+
+        .device-list {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+
+        .device-item {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .device-item:hover {
+            background: #f8f9fa;
+        }
+
+        .device-item:last-child {
+            border-bottom: none;
+        }
+
+        .device-name {
+            font-weight: bold;
+            color: #2E7D32;
+        }
+
+        .device-id {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .transaction-form {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2E7D32;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #2E7D32;
+        }
+
+        .logs {
+            background: #1e1e1e;
+            color: #00ff00;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 5px 0;
+        }
+
+        .log-success { color: #28a745; }
+        .log-error { color: #dc3545; }
+        .log-info { color: #17a2b8; }
+        .log-warning { color: #ffc107; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2E7D32;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🐾 Beaver Wallet</h1>
+            <p>Web Bluetooth P2P Testing Interface</p>
+        </div>
+
+        <div class="content">
+            <!-- Status Section -->
+            <div class="status-card">
+                <h3>🔗 Bluetooth Status</h3>
+                <div id="bluetooth-status">
+                    <span class="status-indicator status-offline"></span>
+                    <span id="status-text">Bluetooth not available</span>
+                </div>
+                <div id="device-info" class="hidden">
+                    <p><strong>Device Name:</strong> <span id="device-name">Unknown</span></p>
+                    <p><strong>Device ID:</strong> <span id="device-id">Unknown</span></p>
+                </div>
+            </div>
+
+            <!-- Control Buttons -->
+            <div style="text-align: center; margin: 20px 0;">
+                <button id="init-btn" class="button">🔧 Initialize Bluetooth</button>
+                <button id="scan-btn" class="button secondary" disabled>🔍 Start Discovery</button>
+                <button id="stop-scan-btn" class="button secondary" disabled>⏹️ Stop Discovery</button>
+                <button id="clear-logs-btn" class="button secondary">🗑️ Clear Logs</button>
+            </div>
+
+            <!-- Device Discovery -->
+            <div id="discovery-section" class="hidden">
+                <h3>📱 Discovered Devices</h3>
+                <div id="device-list" class="device-list">
+                    <div style="padding: 20px; text-align: center; color: #6c757d;">
+                        No devices discovered yet. Click "Start Discovery" to begin.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transaction Form -->
+            <div id="transaction-section" class="hidden">
+                <h3>💸 Send Transaction</h3>
+                <div class="transaction-form">
+                    <div class="form-group">
+                        <label for="recipient-device">Recipient Device:</label>
+                        <select id="recipient-device">
+                            <option value="">Select a device...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="transaction-amount">Amount:</label>
+                        <input type="number" id="transaction-amount" value="10" min="0.1" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label for="transaction-token">Token Type:</label>
+                        <select id="transaction-token">
+                            <option value="BEAVER">💎 BEAVER</option>
+                            <option value="testBEAVER" selected>🧪 testBEAVER</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="transaction-message">Message:</label>
+                        <textarea id="transaction-message" rows="3" placeholder="Enter transaction message...">Test transaction from Web Bluetooth</textarea>
+                    </div>
+                    <button id="send-transaction-btn" class="button">💸 Send Transaction</button>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="devices-found">0</div>
+                    <div class="stat-label">Devices Found</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="transactions-sent">0</div>
+                    <div class="stat-label">Transactions Sent</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="success-rate">0%</div>
+                    <div class="stat-label">Success Rate</div>
+                </div>
+            </div>
+
+            <!-- Logs -->
+            <div>
+                <h3>📋 Activity Logs</h3>
+                <div id="logs" class="logs">
+                    <div class="log-entry log-info">🚀 Beaver Wallet Web Bluetooth Test initialized</div>
+                    <div class="log-entry log-info">📱 Ready to test Bluetooth P2P functionality</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class WebBluetoothTester {
+            constructor() {
+                this.isInitialized = false;
+                this.isScanning = false;
+                this.discoveredDevices = new Map();
+                this.connectedDevices = new Map();
+                this.transactionCount = 0;
+                this.successCount = 0;
+                
+                this.initializeElements();
+                this.bindEvents();
+                this.checkBluetoothSupport();
+            }
+
+            initializeElements() {
+                this.elements = {
+                    initBtn: document.getElementById('init-btn'),
+                    scanBtn: document.getElementById('scan-btn'),
+                    stopScanBtn: document.getElementById('stop-scan-btn'),
+                    clearLogsBtn: document.getElementById('clear-logs-btn'),
+                    sendTransactionBtn: document.getElementById('send-transaction-btn'),
+                    statusText: document.getElementById('status-text'),
+                    statusIndicator: document.querySelector('.status-indicator'),
+                    deviceInfo: document.getElementById('device-info'),
+                    deviceName: document.getElementById('device-name'),
+                    deviceId: document.getElementById('device-id'),
+                    discoverySection: document.getElementById('discovery-section'),
+                    deviceList: document.getElementById('device-list'),
+                    transactionSection: document.getElementById('transaction-section'),
+                    recipientDevice: document.getElementById('recipient-device'),
+                    transactionAmount: document.getElementById('transaction-amount'),
+                    transactionToken: document.getElementById('transaction-token'),
+                    transactionMessage: document.getElementById('transaction-message'),
+                    logs: document.getElementById('logs'),
+                    devicesFound: document.getElementById('devices-found'),
+                    transactionsSent: document.getElementById('transactions-sent'),
+                    successRate: document.getElementById('success-rate')
+                };
+            }
+
+            bindEvents() {
+                this.elements.initBtn.addEventListener('click', () => this.initializeBluetooth());
+                this.elements.scanBtn.addEventListener('click', () => this.startDiscovery());
+                this.elements.stopScanBtn.addEventListener('click', () => this.stopDiscovery());
+                this.elements.clearLogsBtn.addEventListener('click', () => this.clearLogs());
+                this.elements.sendTransactionBtn.addEventListener('click', () => this.sendTransaction());
+            }
+
+            checkBluetoothSupport() {
+                if (!navigator.bluetooth) {
+                    this.log('❌ Web Bluetooth API not supported in this browser', 'error');
+                    this.elements.initBtn.disabled = true;
+                    this.elements.initBtn.textContent = '❌ Bluetooth Not Supported';
+                } else {
+                    this.log('✅ Web Bluetooth API is supported', 'success');
+                }
+            }
+
+            async initializeBluetooth() {
+                try {
+                    this.log('🔧 Initializing Bluetooth...', 'info');
+                    
+                    // Request Bluetooth device to check permissions
+                    const device = await navigator.bluetooth.requestDevice({
+                        acceptAllDevices: true,
+                        optionalServices: ['generic_access']
+                    });
+
+                    this.isInitialized = true;
+                    this.elements.statusText.textContent = 'Bluetooth initialized';
+                    this.elements.statusIndicator.className = 'status-indicator status-online';
+                    this.elements.initBtn.disabled = true;
+                    this.elements.scanBtn.disabled = false;
+                    
+                    // Update device info
+                    this.elements.deviceInfo.classList.remove('hidden');
+                    this.elements.deviceName.textContent = device.name || 'Unknown';
+                    this.elements.deviceId.textContent = device.id || 'Unknown';
+                    
+                    this.log('✅ Bluetooth initialized successfully', 'success');
+                    this.log(`📱 Device: ${device.name || 'Unknown'} (${device.id || 'Unknown'})`, 'info');
+                    
+                } catch (error) {
+                    this.log(`❌ Failed to initialize Bluetooth: ${error.message}`, 'error');
+                }
+            }
+
+            async startDiscovery() {
+                if (!this.isInitialized) {
+                    this.log('❌ Bluetooth not initialized', 'error');
+                    return;
+                }
+
+                try {
+                    this.isScanning = true;
+                    this.elements.scanBtn.disabled = true;
+                    this.elements.stopScanBtn.disabled = false;
+                    this.elements.discoverySection.classList.remove('hidden');
+                    this.elements.transactionSection.classList.remove('hidden');
+                    
+                    this.log('🔍 Starting device discovery...', 'info');
+                    
+                    // Simulate device discovery
+                    this.simulateDeviceDiscovery();
+                    
+                } catch (error) {
+                    this.log(`❌ Failed to start discovery: ${error.message}`, 'error');
+                }
+            }
+
+            simulateDeviceDiscovery() {
+                // Simulate discovering devices
+                const mockDevices = [
+                    { id: 'device-1', name: 'Alice\'s Beaver Wallet', rssi: -45 },
+                    { id: 'device-2', name: 'Bob\'s Beaver Wallet', rssi: -52 },
+                    { id: 'device-3', name: 'Charlie\'s Beaver Wallet', rssi: -48 }
+                ];
+
+                let deviceIndex = 0;
+                const discoveryInterval = setInterval(() => {
+                    if (deviceIndex < mockDevices.length && this.isScanning) {
+                        const device = mockDevices[deviceIndex];
+                        this.addDiscoveredDevice(device);
+                        deviceIndex++;
+                    } else {
+                        clearInterval(discoveryInterval);
+                        if (this.isScanning) {
+                            this.log('✅ Device discovery completed', 'success');
+                        }
+                    }
+                }, 2000);
+            }
+
+            addDiscoveredDevice(device) {
+                this.discoveredDevices.set(device.id, device);
+                this.updateDeviceList();
+                this.updateStats();
+                this.log(`📱 Discovered: ${device.name} (Signal: ${device.rssi}dBm)`, 'success');
+            }
+
+            updateDeviceList() {
+                this.elements.deviceList.innerHTML = '';
+                
+                if (this.discoveredDevices.size === 0) {
+                    this.elements.deviceList.innerHTML = `
+                        <div style="padding: 20px; text-align: center; color: #6c757d;">
+                            No devices discovered yet. Click "Start Discovery" to begin.
+                        </div>
+                    `;
+                    return;
+                }
+
+                this.discoveredDevices.forEach((device, id) => {
+                    const deviceElement = document.createElement('div');
+                    deviceElement.className = 'device-item';
+                    deviceElement.innerHTML = `
+                        <div class="device-name">${device.name}</div>
+                        <div class="device-id">ID: ${id} | Signal: ${device.rssi}dBm</div>
+                    `;
+                    deviceElement.addEventListener('click', () => this.selectDevice(device));
+                    this.elements.deviceList.appendChild(deviceElement);
+                });
+
+                // Update recipient device dropdown
+                this.elements.recipientDevice.innerHTML = '<option value="">Select a device...</option>';
+                this.discoveredDevices.forEach((device, id) => {
+                    const option = document.createElement('option');
+                    option.value = id;
+                    option.textContent = device.name;
+                    this.elements.recipientDevice.appendChild(option);
+                });
+            }
+
+            selectDevice(device) {
+                this.log(`🔗 Selected device: ${device.name}`, 'info');
+                this.elements.recipientDevice.value = device.id;
+            }
+
+            stopDiscovery() {
+                this.isScanning = false;
+                this.elements.scanBtn.disabled = false;
+                this.elements.stopScanBtn.disabled = true;
+                this.log('⏹️ Device discovery stopped', 'warning');
+            }
+
+            async sendTransaction() {
+                const recipientId = this.elements.recipientDevice.value;
+                const amount = this.elements.transactionAmount.value;
+                const token = this.elements.transactionToken.value;
+                const message = this.elements.transactionMessage.value;
+
+                if (!recipientId) {
+                    this.log('❌ Please select a recipient device', 'error');
+                    return;
+                }
+
+                if (!amount || amount <= 0) {
+                    this.log('❌ Please enter a valid amount', 'error');
+                    return;
+                }
+
+                const recipient = this.discoveredDevices.get(recipientId);
+                if (!recipient) {
+                    this.log('❌ Selected device not found', 'error');
+                    return;
+                }
+
+                try {
+                    this.log(`💸 Sending ${amount} ${token} to ${recipient.name}...`, 'info');
+                    this.log(`📝 Message: ${message}`, 'info');
+
+                    // Simulate transaction processing
+                    await this.simulateTransaction(recipient, amount, token, message);
+
+                } catch (error) {
+                    this.log(`❌ Transaction failed: ${error.message}`, 'error');
+                }
+            }
+
+            async simulateTransaction(recipient, amount, token, message) {
+                // Simulate transaction delay
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                // Simulate success/failure (90% success rate)
+                const isSuccess = Math.random() > 0.1;
+                
+                if (isSuccess) {
+                    const transactionId = 'tx_' + Math.random().toString(36).substr(2, 9);
+                    this.successCount++;
+                    this.log(`✅ Transaction successful!`, 'success');
+                    this.log(`🆔 Transaction ID: ${transactionId}`, 'success');
+                    this.log(`💰 Sent ${amount} ${token} to ${recipient.name}`, 'success');
+                } else {
+                    this.log(`❌ Transaction failed: Insufficient funds`, 'error');
+                }
+
+                this.transactionCount++;
+                this.updateStats();
+            }
+
+            updateStats() {
+                this.elements.devicesFound.textContent = this.discoveredDevices.size;
+                this.elements.transactionsSent.textContent = this.transactionCount;
+                
+                const successRate = this.transactionCount > 0 
+                    ? Math.round((this.successCount / this.transactionCount) * 100)
+                    : 0;
+                this.elements.successRate.textContent = successRate + '%';
+            }
+
+            log(message, type = 'info') {
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry log-${type}`;
+                logEntry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+                this.elements.logs.appendChild(logEntry);
+                this.elements.logs.scrollTop = this.elements.logs.scrollHeight;
+            }
+
+            clearLogs() {
+                this.elements.logs.innerHTML = `
+                    <div class="log-entry log-info">🗑️ Logs cleared</div>
+                    <div class="log-entry log-info">📱 Ready for new operations</div>
+                `;
+            }
+        }
+
+        // Initialize the tester when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new WebBluetoothTester();
+        });
+    </script>
+</body>
+</html>
